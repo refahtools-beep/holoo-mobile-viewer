@@ -1,16 +1,24 @@
 
 "use strict";
 
-const CACHE_NAME = "refah-tools-secure-v3";
-const SQL_LIBRARY = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
-const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "refah-tools-secure-v4";
+
+const SQL_LIBRARY =
+  "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
+
+const APP_FILES = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icon.svg"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+
     await cache.addAll(APP_FILES);
 
-    // Best effort: cache the pinned SQLite library for offline use.
     try {
       const request = new Request(SQL_LIBRARY, {
         mode: "cors",
@@ -23,9 +31,8 @@ self.addEventListener("install", event => {
         await cache.put(request, response.clone());
       }
     } catch (error) {
-      // First online visit can retry this request via the fetch handler.
       console.warn(
-        "SQLite library will be cached on first successful request.",
+        "SQLite library will be cached after first successful request.",
         error
       );
     }
@@ -57,6 +64,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
   const sameOrigin = url.origin === self.location.origin;
   const isSqlLibrary = url.href === SQL_LIBRARY;
 
@@ -64,6 +72,7 @@ self.addEventListener("fetch", event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+
     const cached = await cache.match(request);
 
     if (cached) return cached;
@@ -71,19 +80,25 @@ self.addEventListener("fetch", event => {
     try {
       const response = await fetch(request);
 
-      if (response && response.ok && response.type !== "opaque") {
+      if (
+        response &&
+        response.ok &&
+        response.type !== "opaque"
+      ) {
         await cache.put(request, response.clone());
       }
 
       return response;
 
     } catch (error) {
+
       if (request.mode === "navigate") {
         return (
           await cache.match("./index.html")
-        ) || new Response("صفحه آفلاین در دسترس نیست.", {
-          status: 503
-        });
+        ) || new Response(
+          "صفحه آفلاین در دسترس نیست.",
+          { status: 503 }
+        );
       }
 
       return new Response(
