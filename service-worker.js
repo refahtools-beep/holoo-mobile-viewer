@@ -1,32 +1,33 @@
 
-const CACHE_NAME = "holoo-mobile-v2";
+"use strict";
 
-const SQL_LIBRARY =
-  "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
-
-const APP_FILES = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  SQL_LIBRARY
-];
+const CACHE_NAME = "refah-tools-secure-v3";
+const SQL_LIBRARY = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_FILES);
 
-    // Cache app files first.
-    await cache.addAll(
-      APP_FILES.filter(url => !url.includes("cdn.jsdelivr.net"))
-    );
-
-    // Cache SQLite library. If CDN is temporarily unavailable,
-    // the worker can still install and retry on the next request.
+    // Best effort: cache the pinned SQLite library for offline use.
     try {
-      await cache.add(SQL_LIBRARY);
+      const request = new Request(SQL_LIBRARY, {
+        mode: "cors",
+        credentials: "omit"
+      });
+
+      const response = await fetch(request);
+
+      if (response.ok && response.type !== "opaque") {
+        await cache.put(request, response.clone());
+      }
     } catch (error) {
-      console.warn("SQLite library was not cached yet:", error);
+      // First online visit can retry this request via the fetch handler.
+      console.warn(
+        "SQLite library will be cached on first successful request.",
+        error
+      );
     }
 
     await self.skipWaiting();
@@ -40,7 +41,7 @@ self.addEventListener("activate", event => {
     await Promise.all(
       keys
         .filter(key =>
-          key.startsWith("holoo-mobile-") &&
+          key.startsWith("refah-tools-") &&
           key !== CACHE_NAME
         )
         .map(key => caches.delete(key))
@@ -56,11 +57,10 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-
-  const isAppFile = url.origin === self.location.origin;
+  const sameOrigin = url.origin === self.location.origin;
   const isSqlLibrary = url.href === SQL_LIBRARY;
 
-  if (!isAppFile && !isSqlLibrary) return;
+  if (!sameOrigin && !isSqlLibrary) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -71,7 +71,7 @@ self.addEventListener("fetch", event => {
     try {
       const response = await fetch(request);
 
-      if (response.ok || response.type === "opaque") {
+      if (response && response.ok && response.type !== "opaque") {
         await cache.put(request, response.clone());
       }
 
@@ -80,17 +80,21 @@ self.addEventListener("fetch", event => {
     } catch (error) {
       if (request.mode === "navigate") {
         return (
-          await cache.match("./index.html") ||
-          await cache.match("./")
-        );
+          await cache.match("./index.html")
+        ) || new Response("صفحه آفلاین در دسترس نیست.", {
+          status: 503
+        });
       }
 
-      return new Response("اتصال اینترنت وجود ندارد و فایل ذخیره نشده است.", {
-        status: 503,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8"
+      return new Response(
+        "این فایل هنوز برای استفاده آفلاین ذخیره نشده است.",
+        {
+          status: 503,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8"
+          }
         }
-      });
+      );
     }
   })());
 });
