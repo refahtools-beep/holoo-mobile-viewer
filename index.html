@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#123c35">
-  <meta name="description" content="رفاه تولز؛ مشاهده امن و آفلاین اطلاعات حسابداری هلو">
+  <meta name="description" content="رفاه تولز؛ مشاهده امن و آفلاین اطلاعات حسابداری هلو؛ کالا، طرف‌حساب، چک و اسناد">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>رفاه تولز</title>
@@ -42,7 +42,20 @@
     .record strong { display:block; font-size:14px; margin-bottom:6px; }
     .record small { color:#71817c; font-size:11px; }
     .record .price { color:#176b58; font-weight:bold; margin-top:7px; font-size:13px; }
-    nav { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0; }
+    nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0; }
+    .record .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; margin-top:10px; }
+    .field { min-width:0; background:#f5f8f6; border-radius:9px; padding:8px; }
+    .field span { display:block; color:#71817c; font-size:10px; margin-bottom:5px; }
+    .field strong { display:block; color:#243b34; font-size:12px; overflow-wrap:anywhere; }
+    .record .record-note { color:#60736c; font-size:11px; line-height:1.8; margin-top:8px; }
+    .record .record-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .tag { flex:none; display:inline-block; background:#e7f2ed; color:#176b58; border-radius:20px; padding:5px 8px; font-size:10px; }
+    .tag.paid { background:#fff0e8; color:#955326; }
+    .empty-state { text-align:center; padding:18px; color:#71817c; background:#fff; border-radius:12px; font-size:12px; line-height:2; }
+    details.record-details { margin-top:10px; border-top:1px solid #e8eeeb; padding-top:8px; }
+    details.record-details summary { color:#176b58; cursor:pointer; font-size:12px; }
+    .report-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    @media (max-width:360px) { .record .fields { grid-template-columns:1fr; } nav button {font-size:11px;} }
     nav button { background:#e3ebe7; border:0; padding:12px 5px; border-radius:10px; color:#31574c; font:inherit; font-size:12px; cursor:pointer; }
     nav button.active { background:#176b58; color:#fff; }
     .top-actions { display:flex; gap:8px; margin:12px 0; }
@@ -63,7 +76,7 @@
     </div>
     <span class="status" id="connectionStatus">در حال آماده‌سازی</span>
   </div>
-  <p>مشاهده امن و آفلاین اطلاعات حسابداری هلو</p>
+  <p>مشاهده امن و آفلاین اطلاعات حسابداری هلو؛ کالا، طرف‌حساب، چک و اسناد</p>
 </header>
 
 <main>
@@ -121,6 +134,9 @@
       <button class="active" data-page="homePage">خانه</button>
       <button data-page="articlesPage">کالاها</button>
       <button data-page="customersPage">طرف‌حساب‌ها</button>
+      <button data-page="checksPage">چک‌ها</button>
+      <button data-page="sanadsPage">اسناد</button>
+      <button data-page="reportsPage">گزارش‌ها</button>
     </nav>
 
     <section id="articlesPage" class="hidden">
@@ -133,6 +149,26 @@
       <h2 class="section-title">فهرست طرف‌حساب‌ها</h2>
       <input id="customerSearch" type="search" placeholder="جستجوی نام یا کد طرف‌حساب…">
       <div id="customerResults"></div>
+    </section>
+
+    <section id="checksPage" class="hidden">
+      <h2 class="section-title">چک‌های دریافتی و پرداختی</h2>
+      <div id="checkSummary" class="grid" style="margin-bottom:12px"></div>
+      <input id="checkSearch" type="search" placeholder="جستجوی شماره چک، بانک یا طرف‌حساب…">
+      <div id="checkResults"></div>
+      <div id="checkEvents"></div>
+    </section>
+
+    <section id="sanadsPage" class="hidden">
+      <h2 class="section-title">اسناد حسابداری</h2>
+      <input id="sanadSearch" type="search" placeholder="جستجوی شماره سند یا شرح…">
+      <div id="sanadResults"></div>
+    </section>
+
+    <section id="reportsPage" class="hidden">
+      <h2 class="section-title">گزارش‌های خلاصه</h2>
+      <div id="reportResults"></div>
+      <p class="muted hint">این گزارش‌ها از اطلاعات موجود در فایل پشتیبان ساخته می‌شوند و جایگزین گزارش رسمی نرم‌افزار هلو نیستند.</p>
     </section>
   </section>
 
@@ -401,10 +437,13 @@ function clearInMemoryDatabase() {
   }
   database = null;
   currentFileName = "";
-  $("articleResults").replaceChildren();
-  $("customerResults").replaceChildren();
-  $("articleSearch").value = "";
-  $("customerSearch").value = "";
+  ["articleResults", "customerResults", "checkResults", "checkEvents", "sanadResults", "reportResults", "checkSummary"].forEach(id => {
+    const element = $(id);
+    if (element) element.replaceChildren();
+  });
+  ["articleSearch", "customerSearch", "checkSearch", "sanadSearch"].forEach(id => {
+    if ($(id)) $(id).value = "";
+  });
   $("articleCount").textContent = "۰";
   $("customerCount").textContent = "۰";
   $("checkCount").textContent = "۰";
@@ -644,64 +683,363 @@ function displayText(value) {
   return value === null || value === undefined || value === "" ? "—" : String(value);
 }
 
+function normaliseColumn(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getFirstField(row, columns, candidates) {
+  for (const candidate of candidates) {
+    const value = getField(row, columns, [candidate]);
+    if (value !== null && value !== undefined && value !== "") return value;
+  }
+  return null;
+}
+
+function addRecordField(container, label, value, money = false) {
+  if (value === null || value === undefined || value === "") return;
+  const field = document.createElement("div");
+  field.className = "field";
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  const content = document.createElement("strong");
+  content.textContent = money ? formatNumber(value) + " ریال" : displayText(value);
+  field.append(caption, content);
+  container.append(field);
+}
+
+function addEmptyState(target, message) {
+  target.replaceChildren();
+  const empty = document.createElement("div");
+  empty.className = "empty-state";
+  empty.textContent = message;
+  target.append(empty);
+}
+
+function rowMatches(row, columns, searchText, extraValues = []) {
+  const query = String(searchText || "").trim().toLocaleLowerCase("fa-IR");
+  if (!query) return true;
+  const values = columns.map((column, index) => {
+    if (isSensitiveColumn(column)) return "";
+    return displayText(row[index]);
+  }).concat(extraValues.map(displayText));
+  return values.join(" ").toLocaleLowerCase("fa-IR").includes(query);
+}
+
+function isSensitiveColumn(column) {
+  const name = normaliseColumn(column);
+  return /(nationalcode|economiccode|accountnumber|sayad|mobile|telephone|phonenumber|address|shaba|iban|sheba|ownername|melli)/i.test(name);
+}
+
+function renderFallbackFields(row, columns, fields, maximum = 4) {
+  const used = new Set(fields.map(field => normaliseColumn(field[2] || "")));
+  ["checknumber", "checkno", "number", "amount", "checkamount", "mablagh", "checkdate", "datecheck", "date", "tarikh", "duedate", "sarresid", "sarresiddate", "bankname", "bankcode", "bank", "ccode", "daryaftpardakht", "status", "checkstatus", "description", "sharh", "tozih", "sanadcodec", "sanadcodec2", "sanaddate", "sanadtarikh", "sanaddesc", "sanadtype", "type", "typecode", "bed", "bes"].forEach(name => used.add(name));
+  let added = 0;
+  columns.forEach((column, index) => {
+    const normalized = normaliseColumn(column);
+    const value = row[index];
+    if (added >= maximum || value === null || value === undefined || value === "" || isSensitiveColumn(column)) return;
+    if (used.has(normalized) || normalized === "id" || normalized.endsWith("id") || normalized === "sanadcode" || normalized === "sanadid" || normalized === "documentid") return;
+    const label = COLUMN_LABELS[normalized] || (column.length <= 22 ? column : "سایر اطلاعات");
+    fields.push([label, value, column]);
+    used.add(normalized);
+    added++;
+  });
+}
+
+const COLUMN_LABELS = {
+  checknumber: "شماره چک", checkno: "شماره چک", number: "شماره",
+  amount: "مبلغ", checkamount: "مبلغ چک", mablagh: "مبلغ",
+  checkdate: "تاریخ چک", datecheck: "تاریخ چک", date: "تاریخ", tarikh: "تاریخ",
+  duedate: "تاریخ سررسید", sarresid: "تاریخ سررسید", sarresiddate: "تاریخ سررسید",
+  bankname: "نام بانک", bankcode: "کد بانک", bank: "بانک",
+  ccode: "کد طرف‌حساب", customername: "طرف‌حساب", cname: "طرف‌حساب",
+  daryaftpardakht: "نوع چک", status: "وضعیت", checkstatus: "وضعیت",
+  description: "شرح", sharh: "شرح", tozih: "توضیحات",
+  sanadcodec: "شماره سند", sanadcodec2: "زیرشماره سند", sanadcode: "شناسه داخلی سند",
+  bed: "بدهکار", bes: "بستانکار", sarcode: "کد حساب کل", moiencode: "کد حساب معین",
+  tafsilcode: "کد تفصیلی", buyprice: "قیمت خرید", selprice: "قیمت فروش",
+  exist: "موجودی", existmandeh: "موجودی مانده", vahedcode: "کد واحد", model: "مدل"
+};
+
+function getUnitName(unitCode) {
+  if (unitCode === null || unitCode === undefined || unitCode === "") return null;
+  const units = loadTable("UNIT");
+  if (!units.columns.length) return unitCode;
+  const codeIndex = units.columns.findIndex(column => ["VahedCode", "Unit_Code", "U_Code", "Code"].some(candidate => normaliseColumn(candidate) === normaliseColumn(column)));
+  const nameIndex = units.columns.findIndex(column => ["VahedName", "Unit_Name", "U_Name", "Name"].some(candidate => normaliseColumn(candidate) === normaliseColumn(column)));
+  if (codeIndex < 0 || nameIndex < 0) return unitCode;
+  const match = units.values.find(row => String(row[codeIndex]) === String(unitCode));
+  return match ? match[nameIndex] : unitCode;
+}
+
+function getCustomerBalances(customerCode) {
+  const data = loadTable("CUS_AVAL");
+  if (!data.columns.length) return null;
+  const codeIndex = data.columns.findIndex(column => ["C_Code_C", "C_Code", "Customer_Code"].some(candidate => normaliseColumn(candidate) === normaliseColumn(column)));
+  const bedIndex = data.columns.findIndex(column => normaliseColumn(column) === "bed");
+  const besIndex = data.columns.findIndex(column => normaliseColumn(column) === "bes");
+  if (codeIndex < 0 || (bedIndex < 0 && besIndex < 0)) return null;
+  const related = data.values.filter(row => String(row[codeIndex]) === String(customerCode));
+  if (!related.length) return null;
+  return {
+    bed: bedIndex < 0 ? 0 : related.reduce((sum, row) => sum + (Number(row[bedIndex]) || 0), 0),
+    bes: besIndex < 0 ? 0 : related.reduce((sum, row) => sum + (Number(row[besIndex]) || 0), 0)
+  };
+}
+
 function renderRecords(type, searchText = "") {
   const isArticle = type === "ARTICLE";
   const target = isArticle ? $("articleResults") : $("customerResults");
   target.replaceChildren();
-
-  if (!database) {
-    target.textContent = "ابتدا فایل پشتیبان را وارد کن.";
-    return;
-  }
-
+  if (!database) return addEmptyState(target, "ابتدا فایل پشتیبان را وارد کن.");
   const data = loadTable(type);
-  if (!data.columns.length) {
-    target.textContent = "جدول مورد نظر در فایل پیدا نشد.";
-    return;
-  }
+  if (!data.columns.length) return addEmptyState(target, "جدول مورد نظر در فایل پیدا نشد.");
 
-  const search = searchText.trim().toLocaleLowerCase("fa-IR");
-  const rows = data.values.filter(row => {
-    const code = getField(row, data.columns, isArticle ? ["A_Code"] : ["C_Code"]);
-    const name = getField(row, data.columns, isArticle ? ["A_Name"] : ["C_Name"]);
-    const alias = isArticle ? "" : getField(row, data.columns, ["C_AliasName"]);
-    return [displayText(code), displayText(name), displayText(alias)]
-      .join(" ").toLocaleLowerCase("fa-IR").includes(search);
-  }).slice(0, 150);
-
-  if (!rows.length) {
-    target.textContent = "موردی پیدا نشد.";
-    return;
-  }
+  const rows = data.values.filter(row => rowMatches(row, data.columns, searchText)).slice(0, 250);
+  if (!rows.length) return addEmptyState(target, "موردی پیدا نشد.");
 
   for (const row of rows) {
-    const code = getField(row, data.columns, isArticle ? ["A_Code"] : ["C_Code"]);
-    const name = getField(row, data.columns, isArticle ? ["A_Name"] : ["C_Name"]);
-    const record = document.createElement("div");
-    record.className = "record";
+    const code = getFirstField(row, data.columns, isArticle ? ["A_Code"] : ["C_Code"]);
+    const name = getFirstField(row, data.columns, isArticle ? ["A_Name"] : ["C_Name"]);
+    const card = document.createElement("article");
+    card.className = "record";
     const title = document.createElement("strong");
     title.textContent = displayText(name);
-    const details = document.createElement("small");
-    details.textContent = "کد: " + displayText(code);
-    record.append(title, details);
+    const codeLine = document.createElement("small");
+    codeLine.textContent = "کد: " + displayText(code);
+    card.append(title, codeLine);
+    const fields = document.createElement("div");
+    fields.className = "fields";
 
     if (isArticle) {
-      const price = getField(row, data.columns, ["Sel_Price"]);
-      if (price !== null && price !== undefined) {
-        const priceElement = document.createElement("div");
-        priceElement.className = "price";
-        priceElement.textContent = "قیمت فروش: " + formatNumber(price);
-        record.append(priceElement);
+      const unit = getFirstField(row, data.columns, ["VahedCode"]);
+      const stock = getFirstField(row, data.columns, ["Exist_Mandeh"]);
+      const exist = getFirstField(row, data.columns, ["Exist"]);
+      const buy = getFirstField(row, data.columns, ["Buy_Price"]);
+      const model = getFirstField(row, data.columns, ["Model"]);
+      if (unit !== null) addRecordField(fields, "واحد", getUnitName(unit));
+      if (stock !== null) addRecordField(fields, "موجودی مانده", stock);
+      if (exist !== null) addRecordField(fields, "موجودی ثبت‌شده", exist);
+      if (buy !== null) addRecordField(fields, "قیمت خرید", buy, true);
+      for (let priceNo = 1; priceNo <= 10; priceNo++) {
+        const fieldName = priceNo === 1 ? "Sel_Price" : "Sel_Price" + priceNo;
+        const price = getFirstField(row, data.columns, [fieldName]);
+        if (price !== null) addRecordField(fields, priceNo === 1 ? "قیمت فروش" : "قیمت فروش " + formatNumber(priceNo), price, true);
       }
+      if (model !== null && model !== "") addRecordField(fields, "مدل / نوع", model);
+    } else {
+      const alias = getFirstField(row, data.columns, ["C_AliasName"]);
+      if (alias !== null) addRecordField(fields, "نام مستعار", alias);
+      const balances = getCustomerBalances(code);
+      if (balances) {
+        addRecordField(fields, "بدهکار", balances.bed, true);
+        addRecordField(fields, "بستانکار", balances.bes, true);
+      }
+      // Contact details and national identifiers are intentionally not shown in the app list.
     }
-    target.append(record);
+    if (fields.childElementCount) card.append(fields);
+    target.append(card);
   }
-
-  if (rows.length === 150) {
+  if (rows.length === 250) {
     const note = document.createElement("div");
     note.className = "message";
-    note.textContent = "حداکثر ۱۵۰ نتیجه نمایش داده می‌شود؛ جستجو را دقیق‌تر کن.";
+    note.textContent = "حداکثر ۲۵۰ نتیجه نمایش داده می‌شود؛ جستجو را دقیق‌تر کن.";
     target.append(note);
+  }
+}
+
+function customerNameForCode(code) {
+  if (code === null || code === undefined || code === "") return null;
+  const customers = loadTable("CUSTOMER");
+  if (!customers.columns.length) return null;
+  const codeIndex = customers.columns.findIndex(column => normaliseColumn(column) === "ccode");
+  const nameIndex = customers.columns.findIndex(column => normaliseColumn(column) === "cname");
+  if (codeIndex < 0 || nameIndex < 0) return null;
+  const found = customers.values.find(row => String(row[codeIndex]) === String(code));
+  return found ? found[nameIndex] : null;
+}
+
+function checkDirection(row, columns) {
+  const value = getFirstField(row, columns, ["Daryaft_Pardakht", "DaryaftPardakht"]);
+  if (value === null) return null;
+  const text = String(value).trim().toLowerCase();
+  if (text === "1" || text === "received" || text.includes("دریافت")) return "دریافتی";
+  if (text === "0" || text === "paid" || text.includes("پرداخت")) return "پرداختی";
+  return displayText(value);
+}
+
+function renderChecks(searchText = "") {
+  const target = $("checkResults");
+  const summary = $("checkSummary");
+  target.replaceChildren();
+  summary.replaceChildren();
+  if (!database) return addEmptyState(target, "ابتدا فایل پشتیبان را وارد کن.");
+  const data = loadTable("Check");
+  if (!data.columns.length) return addEmptyState(target, "جدول چک‌ها در این فایل وجود ندارد.");
+
+  const directions = { received: 0, paid: 0, other: 0 };
+  const amountIndex = data.columns.findIndex(column => ["amount", "checkamount", "mablagh"].includes(normaliseColumn(column)));
+  let receivedSum = 0, paidSum = 0;
+  for (const row of data.values) {
+    const direction = checkDirection(row, data.columns);
+    const amount = amountIndex < 0 ? 0 : Number(row[amountIndex]) || 0;
+    if (direction === "دریافتی") { directions.received++; receivedSum += amount; }
+    else if (direction === "پرداختی") { directions.paid++; paidSum += amount; }
+    else directions.other++;
+  }
+  [
+    ["چک دریافتی", directions.received, "مبلغ", receivedSum],
+    ["چک پرداختی", directions.paid, "مبلغ", paidSum]
+  ].forEach(item => {
+    const box = document.createElement("div");
+    box.className = "stat";
+    const number = document.createElement("span"); number.className = "number"; number.textContent = formatNumber(item[1]);
+    const label = document.createElement("span"); label.className = "label"; label.textContent = item[0];
+    const amount = document.createElement("div"); amount.className = "muted"; amount.textContent = formatNumber(item[3]) + " ریال";
+    box.append(number, label, amount); summary.append(box);
+  });
+
+  const rows = data.values.filter(row => {
+    const code = getFirstField(row, data.columns, ["C_Code"]);
+    return rowMatches(row, data.columns, searchText, [customerNameForCode(code)]);
+  }).slice(0, 250);
+  if (!rows.length) addEmptyState(target, "چکی با این مشخصات پیدا نشد.");
+
+  for (const row of rows) {
+    const number = getFirstField(row, data.columns, ["Check_Number", "CheckNo", "Number"]);
+    const amount = getFirstField(row, data.columns, ["Amount", "Check_Amount", "Mablagh"]);
+    const code = getFirstField(row, data.columns, ["C_Code"]);
+    const direction = checkDirection(row, data.columns);
+    const card = document.createElement("article"); card.className = "record";
+    const heading = document.createElement("div"); heading.className = "record-heading";
+    const title = document.createElement("strong"); title.textContent = "چک " + displayText(number);
+    heading.append(title);
+    if (direction) { const tag = document.createElement("span"); tag.className = "tag" + (direction === "پرداختی" ? " paid" : ""); tag.textContent = direction; heading.append(tag); }
+    card.append(heading);
+    const fields = document.createElement("div"); fields.className = "fields";
+    addRecordField(fields, "مبلغ", amount, true);
+    addRecordField(fields, "تاریخ چک", getFirstField(row, data.columns, ["Check_Date", "Date_Check", "Date", "Tarikh"]));
+    addRecordField(fields, "سررسید", getFirstField(row, data.columns, ["Due_Date", "SarResid", "SarResid_Date"]));
+    addRecordField(fields, "بانک", getFirstField(row, data.columns, ["Bank_Name", "Bank", "Bank_Code"]));
+    addRecordField(fields, "طرف‌حساب", customerNameForCode(code) || code);
+    addRecordField(fields, "وضعیت", getFirstField(row, data.columns, ["Check_Status", "Status", "Vaziat"]));
+    const fallback = [];
+    renderFallbackFields(row, data.columns, fallback, 3);
+    fallback.forEach(field => addRecordField(fields, field[0], field[1]));
+    if (fields.childElementCount) card.append(fields);
+    target.append(card);
+  }
+
+  const eventsTarget = $("checkEvents");
+  eventsTarget.replaceChildren();
+  const events = loadTable("Check_Event");
+  if (events.columns.length && events.values.length) {
+    const heading = document.createElement("h3"); heading.className = "section-title"; heading.textContent = "سوابق و رویدادهای چک"; eventsTarget.append(heading);
+    events.values.slice(0, 50).forEach(row => {
+      const card = document.createElement("div"); card.className = "record";
+      const fields = [];
+      renderFallbackFields(row, events.columns, fields, 5);
+      if (!fields.length) return;
+      fields.forEach(field => addRecordField(card, field[0], field[1]));
+      eventsTarget.append(card);
+    });
+  }
+}
+
+function documentNumber(row, columns) {
+  const main = getFirstField(row, columns, ["Sanad_Code_C", "SanadNo", "Document_Number"]);
+  const sub = getFirstField(row, columns, ["Sanad_Code_C2"]);
+  if (main === null) return getFirstField(row, columns, ["Sanad_Code"]);
+  if (sub !== null && String(sub) !== "0" && String(sub) !== "") return String(main) + "\\" + String(sub);
+  return String(main);
+}
+
+function getSanadLines(internalCode) {
+  const lines = loadTable("SND_LIST");
+  if (!lines.columns.length || internalCode === null || internalCode === undefined) return { columns: [], values: [] };
+  const keyIndex = lines.columns.findIndex(column => ["sanadcode", "sanadid", "documentid"].includes(normaliseColumn(column)));
+  if (keyIndex < 0) return { columns: lines.columns, values: [] };
+  return { columns: lines.columns, values: lines.values.filter(row => String(row[keyIndex]) === String(internalCode)) };
+}
+
+function renderSanads(searchText = "") {
+  const target = $("sanadResults"); target.replaceChildren();
+  if (!database) return addEmptyState(target, "ابتدا فایل پشتیبان را وارد کن.");
+  const data = loadTable("SANAD");
+  if (!data.columns.length) return addEmptyState(target, "جدول اسناد حسابداری در این فایل وجود ندارد.");
+  const rows = data.values.filter(row => rowMatches(row, data.columns, searchText, [documentNumber(row, data.columns)])).slice(0, 250);
+  if (!rows.length) return addEmptyState(target, "سندی با این مشخصات پیدا نشد.");
+
+  for (const row of rows) {
+    const internalCode = getFirstField(row, data.columns, ["Sanad_Code"]);
+    const number = documentNumber(row, data.columns);
+    const card = document.createElement("article"); card.className = "record";
+    const title = document.createElement("strong"); title.textContent = "سند شماره " + displayText(number); card.append(title);
+    const fields = document.createElement("div"); fields.className = "fields";
+    addRecordField(fields, "تاریخ", getFirstField(row, data.columns, ["Sanad_Date", "Date", "Tarikh", "S_Date", "Sanad_Tarikh"]));
+    addRecordField(fields, "نوع سند", getFirstField(row, data.columns, ["Sanad_Type", "Type", "Type_Code", "S_Type"]));
+    addRecordField(fields, "شرح", getFirstField(row, data.columns, ["Sanad_Desc", "Description", "Sharh", "Tozih"]));
+    const fallback = []; renderFallbackFields(row, data.columns, fallback, 2);
+    fallback.forEach(field => addRecordField(fields, field[0], field[1]));
+    if (fields.childElementCount) card.append(fields);
+
+    const lines = getSanadLines(internalCode);
+    if (lines.values.length) {
+      const details = document.createElement("details"); details.className = "record-details";
+      const summary = document.createElement("summary"); summary.textContent = "نمایش ردیف‌های سند (" + formatNumber(lines.values.length) + ")";
+      details.append(summary);
+      lines.values.slice(0, 50).forEach(line => {
+        const lineCard = document.createElement("div"); lineCard.className = "record";
+        const lineFields = document.createElement("div"); lineFields.className = "fields";
+        addRecordField(lineFields, "حساب", getFirstField(line, lines.columns, ["Account_Name", "Sar_Name", "Moien_Name", "Tafsil_Name"]));
+        addRecordField(lineFields, "کد حساب", getFirstField(line, lines.columns, ["Sar_Code", "Moien_Code", "Tafsil_Code", "Account_Code"]));
+        addRecordField(lineFields, "شرح", getFirstField(line, lines.columns, ["Description", "Sharh", "Tozih", "Comment"]));
+        addRecordField(lineFields, "بدهکار", getFirstField(line, lines.columns, ["Bed", "Debit", "Debit_Amount"]), true);
+        addRecordField(lineFields, "بستانکار", getFirstField(line, lines.columns, ["Bes", "Credit", "Credit_Amount"]), true);
+        const lineFallback = []; renderFallbackFields(line, lines.columns, lineFallback, 2);
+        lineFallback.forEach(field => addRecordField(lineFields, field[0], field[1]));
+        if (lineFields.childElementCount) lineCard.append(lineFields);
+        details.append(lineCard);
+      });
+      card.append(details);
+    }
+    target.append(card);
+  }
+}
+
+function renderReports() {
+  const target = $("reportResults"); target.replaceChildren();
+  if (!database) return addEmptyState(target, "ابتدا فایل پشتیبان را وارد کن.");
+  const metrics = [
+    ["تعداد کالاها", countTable("ARTICLE")],
+    ["تعداد طرف‌حساب‌ها", countTable("CUSTOMER")],
+    ["تعداد چک‌ها", countTable("Check")],
+    ["تعداد اسناد", countTable("SANAD")],
+    ["ردیف‌های اسناد", countTable("SND_LIST")],
+    ["رویدادهای چک", countTable("Check_Event")]
+  ];
+  const grid = document.createElement("div"); grid.className = "report-grid";
+  metrics.forEach(([label, value]) => {
+    const box = document.createElement("div"); box.className = "stat";
+    const number = document.createElement("span"); number.className = "number"; number.textContent = formatNumber(value);
+    const caption = document.createElement("span"); caption.className = "label"; caption.textContent = label;
+    box.append(number, caption); grid.append(box);
+  });
+  target.append(grid);
+  const balances = loadTable("CUS_AVAL");
+  if (balances.columns.length) {
+    const bedIndex = balances.columns.findIndex(column => normaliseColumn(column) === "bed");
+    const besIndex = balances.columns.findIndex(column => normaliseColumn(column) === "bes");
+    if (bedIndex >= 0 || besIndex >= 0) {
+      const totalBed = bedIndex < 0 ? 0 : balances.values.reduce((sum, row) => sum + (Number(row[bedIndex]) || 0), 0);
+      const totalBes = besIndex < 0 ? 0 : balances.values.reduce((sum, row) => sum + (Number(row[besIndex]) || 0), 0);
+      const card = document.createElement("div"); card.className = "card"; card.style.marginTop = "12px";
+      const heading = document.createElement("h2"); heading.textContent = "جمع مانده‌های طرف‌حساب‌ها"; card.append(heading);
+      const fields = document.createElement("div"); fields.className = "fields";
+      addRecordField(fields, "جمع بدهکار", totalBed, true);
+      addRecordField(fields, "جمع بستانکار", totalBes, true);
+      card.append(fields); target.append(card);
+    }
   }
 }
 
@@ -725,6 +1063,9 @@ function showPage(pageId) {
   });
   if (pageId === "articlesPage") renderRecords("ARTICLE", $("articleSearch").value);
   if (pageId === "customersPage") renderRecords("CUSTOMER", $("customerSearch").value);
+  if (pageId === "checksPage") renderChecks($("checkSearch").value);
+  if (pageId === "sanadsPage") renderSanads($("sanadSearch").value);
+  if (pageId === "reportsPage") renderReports();
 }
 
 // -------------------- رویدادها --------------------
@@ -766,6 +1107,8 @@ document.querySelectorAll("nav button").forEach(button => {
 });
 $("articleSearch").addEventListener("input", event => renderRecords("ARTICLE", event.target.value));
 $("customerSearch").addEventListener("input", event => renderRecords("CUSTOMER", event.target.value));
+$("checkSearch").addEventListener("input", event => renderChecks(event.target.value));
+$("sanadSearch").addEventListener("input", event => renderSanads(event.target.value));
 
 ["pointerdown", "keydown", "touchstart", "click"].forEach(eventName => {
   document.addEventListener(eventName, noteActivity, { passive: true });
@@ -834,4 +1177,3 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-
