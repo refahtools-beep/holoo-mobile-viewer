@@ -221,7 +221,58 @@
 
 <main>
 
-  <section id="homePage">
+<section id="lockScreen" class="card">
+  <h2 id="vaultTitle">امنیت رفاه تولز</h2>
+
+  <p id="vaultDescription" class="muted">
+    برای محافظت از اطلاعات حسابداری، رمز اختصاصی تعیین کنید.
+  </p>
+
+  <div id="setupFields" class="hidden">
+    <input
+      id="setupPassword"
+      type="password"
+      autocomplete="new-password"
+      placeholder="رمز جدید (حداقل ۱۲ نویسه)"
+      minlength="12"
+      style="width:100%;padding:13px;margin:8px 0;border:1px solid #dce5e1;border-radius:10px;font:inherit;"
+    >
+
+    <input
+      id="confirmPassword"
+      type="password"
+      autocomplete="new-password"
+      placeholder="تکرار رمز جدید"
+      style="width:100%;padding:13px;margin:8px 0;border:1px solid #dce5e1;border-radius:10px;font:inherit;"
+    >
+
+    <button class="button" id="createVault">
+      ایجاد رمز و فعال‌سازی امنیت
+    </button>
+  </div>
+
+  <div id="unlockFields" class="hidden">
+    <input
+      id="unlockPassword"
+      type="password"
+      autocomplete="current-password"
+      placeholder="رمز ورود"
+      style="width:100%;padding:13px;margin:8px 0;border:1px solid #dce5e1;border-radius:10px;font:inherit;"
+    >
+
+    <button class="button" id="unlockVault">
+      باز کردن قفل برنامه
+    </button>
+  </div>
+
+  <div id="vaultMessage" class="message hidden"></div>
+
+  <p class="muted">
+    اطلاعات روی همین گوشی رمزگذاری می‌شود و رمز ورود به سرور ارسال نمی‌شود.
+  </p>
+</section>
+
+  <section id="homePage" class="hidden">
 
     <div class="card">
       <h2>وضعیت اطلاعات</h2>
