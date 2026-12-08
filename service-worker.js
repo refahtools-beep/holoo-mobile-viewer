@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "holoo-mobile-v1";
+const CACHE_NAME = "holoo-mobile-v2";
 
 const SQL_LIBRARY =
   "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
