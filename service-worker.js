@@ -1,39 +1,29 @@
-
 "use strict";
 
-const CACHE_NAME = "refah-tools-secure-v4";
-
-const SQL_LIBRARY =
-  "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
-
-const APP_FILES = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon.svg"
-];
+const CACHE_NAME = "refah-tools-secure-v5";
+const SQL_LIBRARY = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-
     await cache.addAll(APP_FILES);
 
     try {
-      const request = new Request(SQL_LIBRARY, {
+      const req = new Request(SQL_LIBRARY, {
         mode: "cors",
         credentials: "omit"
       });
 
-      const response = await fetch(request);
+      const res = await fetch(req);
 
-      if (response.ok && response.type !== "opaque") {
-        await cache.put(request, response.clone());
+      if (res.ok && res.type !== "opaque") {
+        await cache.put(req, res.clone());
       }
-    } catch (error) {
+    } catch (e) {
       console.warn(
-        "SQLite library will be cached after first successful request.",
-        error
+        "SQLite library will be cached after first successful load.",
+        e
       );
     }
 
@@ -47,11 +37,8 @@ self.addEventListener("activate", event => {
 
     await Promise.all(
       keys
-        .filter(key =>
-          key.startsWith("refah-tools-") &&
-          key !== CACHE_NAME
-        )
-        .map(key => caches.delete(key))
+        .filter(k => k.startsWith("refah-tools-") && k !== CACHE_NAME)
+        .map(k => caches.delete(k))
     );
 
     await self.clients.claim();
@@ -59,45 +46,37 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
-  const request = event.request;
+  const req = event.request;
 
-  if (request.method !== "GET") return;
+  if (req.method !== "GET") return;
 
-  const url = new URL(request.url);
-
+  const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  const isSqlLibrary = url.href === SQL_LIBRARY;
+  const isSql = url.href === SQL_LIBRARY;
 
-  if (!sameOrigin && !isSqlLibrary) return;
+  if (!sameOrigin && !isSql) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-
-    const cached = await cache.match(request);
+    const cached = await cache.match(req);
 
     if (cached) return cached;
 
     try {
-      const response = await fetch(request);
+      const res = await fetch(req);
 
-      if (
-        response &&
-        response.ok &&
-        response.type !== "opaque"
-      ) {
-        await cache.put(request, response.clone());
+      if (res && res.ok && res.type !== "opaque") {
+        await cache.put(req, res.clone());
       }
 
-      return response;
-
-    } catch (error) {
-
-      if (request.mode === "navigate") {
+      return res;
+    } catch (e) {
+      if (req.mode === "navigate") {
         return (
-          await cache.match("./index.html")
-        ) || new Response(
-          "صفحه آفلاین در دسترس نیست.",
-          { status: 503 }
+          (await cache.match("./index.html")) ||
+          new Response("صفحه آفلاین در دسترس نیست.", {
+            status: 503
+          })
         );
       }
 
