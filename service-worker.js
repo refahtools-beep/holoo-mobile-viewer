@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "refah-tools-secure-v6";
+const CACHE_NAME = "refah-tools-secure-v7";
 const SQL_LIBRARY = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm-inline.js";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
